@@ -62,6 +62,18 @@
     padding: 12px 24px;
     position: relative;
   }
+  .music-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
   .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
   .tab {
     flex: 1;
@@ -161,6 +173,7 @@
 <body>
 <div class="container">
   <header>
+    <button class="music-btn" id="musicToggle" onclick="toggleMusic()">🎵 Music</button>
     <h1>🎄 Christmas Secret Santa 🎁</h1>
     <p>Fill out your wishlist • Draw names • See what your person wants</p>
     <button class="share-btn" onclick="shareApp()">📱 Text to Family</button>
@@ -220,7 +233,7 @@
       <button class="secondary" onclick="exportData()">Export Group Data</button>
       <button class="danger" onclick="clearAll()">Clear All Data</button>
     </div>
-    <p style="margin-top:16px;opacity:0.8;font-size:0.95rem;">Tip: Checkmarks appear automatically when someone submits their form with a matching name. Updates live across all devices.</p>
+    <p style="margin-top:16px;opacity:0.8;font-size:0.95rem;">Tip: Checkmarks appear for close name matches (Jenny = Jennifer, etc.). Updates live across all devices.</p>
   </div>
 
   <div id="draw" class="panel">
@@ -238,6 +251,10 @@
 
   <footer>Made for your Christmas gift exchange • Data is shared across all devices</footer>
 </div>
+
+<audio id="xmasMusic" loop>
+  <source src="https://cdn.pixabay.com/audio/2023/12/04/audio_6a2e3c3c3c.mp3" type="audio/mpeg">
+</audio>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -260,13 +277,40 @@ const dataRef = ref(db, 'secretSanta');
 const APP_URL = 'https://zachary-holmessolc.github.io/secret-santa-app/index.html';
 const DEFAULT_NAMES = ['Noel','Crystal','Jaylen','Nathan','Jesus','Yessenia','Myrna','Zach','Alex','JR','Jennifer','Julius'];
 
+const NICKNAMES = {
+  'jennifer': ['jenny','jen','jenn'],
+  'jenny': ['jennifer','jen'],
+  'zach': ['zachary','zack'],
+  'zachary': ['zach','zack'],
+  'alex': ['alexander','alexandra','alexis'],
+  'alexander': ['alex'],
+  'jr': ['junior','jr.'],
+  'jesus': ['jess','jessie']
+};
+
 let currentData = { people: [], assignments: {}, expectedNames: DEFAULT_NAMES };
+let musicPlaying = false;
+const music = document.getElementById('xmasMusic');
+
+function normalize(name) {
+  return (name || '').toLowerCase().trim().replace(/[^a-z]/g, '');
+}
+
+function namesMatch(a, b) {
+  const na = normalize(a);
+  const nb = normalize(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const nicksA = NICKNAMES[na] || [];
+  const nicksB = NICKNAMES[nb] || [];
+  return nicksA.includes(nb) || nicksB.includes(na);
+}
 
 function saveData(data) {
   return set(dataRef, data);
 }
 
-// Live listener
 onValue(dataRef, (snapshot) => {
   const data = snapshot.val();
   if (data) {
@@ -282,6 +326,32 @@ onValue(dataRef, (snapshot) => {
   if (document.getElementById('group').classList.contains('active')) renderGroup();
   if (document.getElementById('draw').classList.contains('active')) renderDrawStatus();
 });
+
+function tryPlayMusic() {
+  if (!musicPlaying && music) {
+    music.volume = 0.4;
+    music.play().then(() => {
+      musicPlaying = true;
+      document.getElementById('musicToggle').textContent = '🔇 Mute';
+    }).catch(() => {});
+  }
+}
+
+window.toggleMusic = function() {
+  if (!music) return;
+  if (music.paused) {
+    music.play();
+    musicPlaying = true;
+    document.getElementById('musicToggle').textContent = '🔇 Mute';
+  } else {
+    music.pause();
+    musicPlaying = false;
+    document.getElementById('musicToggle').textContent = '🎵 Music';
+  }
+};
+
+document.addEventListener('click', tryPlayMusic, { once: true });
+document.addEventListener('touchstart', tryPlayMusic, { once: true });
 
 async function shareMessage(text, title = 'Christmas Secret Santa') {
   if (navigator.share) {
@@ -343,7 +413,7 @@ document.getElementById('santaForm').addEventListener('submit', async e => {
     pics: document.getElementById('pics').value.trim()
   };
   if (!person.name) return alert('Please enter your name');
-  const idx = currentData.people.findIndex(p => p.name.toLowerCase() === person.name.toLowerCase());
+  const idx = currentData.people.findIndex(p => namesMatch(p.name, person.name));
   if (idx >= 0) currentData.people[idx] = person;
   else currentData.people.push(person);
   await saveData(currentData);
@@ -354,7 +424,7 @@ document.getElementById('santaForm').addEventListener('submit', async e => {
 window.loadMyForm = function() {
   const name = prompt('Enter your name to load your form:');
   if (!name) return;
-  const person = currentData.people.find(p => p.name.toLowerCase() === name.toLowerCase());
+  const person = currentData.people.find(p => namesMatch(p.name, name));
   if (!person) return alert('No form found for that name');
   document.getElementById('name').value = person.name;
   document.getElementById('color').value = person.color || '';
@@ -372,15 +442,13 @@ window.loadMyForm = function() {
 
 function renderGroup() {
   const expected = currentData.expectedNames || [];
-  const submitted = new Set(currentData.people.map(p => p.name.toLowerCase()));
-
   const checklistEl = document.getElementById('checklist');
   const summaryEl = document.getElementById('checklistSummary');
   if (expected.length) {
-    const done = expected.filter(n => submitted.has(n.toLowerCase())).length;
+    const done = expected.filter(n => currentData.people.some(p => namesMatch(p.name, n))).length;
     summaryEl.innerHTML = `${done} of ${expected.length} have submitted their form`;
     checklistEl.innerHTML = expected.map(name => {
-      const has = submitted.has(name.toLowerCase());
+      const has = currentData.people.some(p => namesMatch(p.name, name));
       return `<div class="checklist-item ${has ? '' : 'missing'}">
         <span class="check">${has ? '✅' : '⬜'}</span>
         <span>${name}</span>
@@ -394,7 +462,7 @@ function renderGroup() {
   document.getElementById('expectedNames').value = expected.join('\n');
 
   const joinedEl = document.getElementById('everyoneJoined');
-  const allIn = expected.length >= 2 && expected.every(n => submitted.has(n.toLowerCase()));
+  const allIn = expected.length >= 2 && expected.every(n => currentData.people.some(p => namesMatch(p.name, n)));
   joinedEl.style.display = allIn ? 'block' : 'none';
 
   const el = document.getElementById('groupList');
@@ -460,12 +528,12 @@ function renderAssignment() {
     el.innerHTML = '<div class="empty">Enter your name to view your assignment.</div>';
     return;
   }
-  const receiverName = currentData.assignments[name];
+  const receiverName = Object.keys(currentData.assignments).find(k => namesMatch(k, name));
   if (!receiverName) {
     el.innerHTML = '<div class="empty">Names have not been drawn yet, or your name was not found.</div>';
     return;
   }
-  const person = currentData.people.find(p => p.name === receiverName);
+  const person = currentData.people.find(p => p.name === currentData.assignments[receiverName]);
   if (!person) {
     el.innerHTML = '<div class="empty">Assignment found but profile missing.</div>';
     return;
