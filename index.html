@@ -253,7 +253,7 @@
 </div>
 
 <audio id="xmasMusic" loop preload="auto">
-  <source src="https://cdn.pixabay.com/download/audio/2024/12/02/audio_18-43-05-527.mp3" type="audio/mpeg">
+  <source src="https://dn710207.ca.archive.org/0/items/JingleBells_903/JingleBells.mp3" type="audio/mpeg">
 </audio>
 
 <script type="module">
@@ -335,7 +335,7 @@ onValue(dataRef, (snapshot) => {
 
 function tryPlayMusic() {
   if (!musicPlaying && music) {
-    music.volume = 0.35;
+    music.volume = 0.4;
     music.play().then(() => {
       musicPlaying = true;
       document.getElementById('musicToggle').textContent = '🔇 Mute';
