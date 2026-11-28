@@ -253,7 +253,7 @@
 </div>
 
 <audio id="xmasMusic" loop preload="auto">
-  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  <source src="https://cdn.pixabay.com/download/audio/2024/12/02/audio_18-43-05-527.mp3" type="audio/mpeg">
 </audio>
 
 <script type="module">
@@ -321,7 +321,6 @@ onValue(dataRef, (snapshot) => {
       assignments: data.assignments || {},
       expectedNames: data.expectedNames && data.expectedNames.length ? data.expectedNames : DEFAULT_NAMES
     };
-    // One-time migration: replace Julius with Jullias if present
     if (currentData.expectedNames.includes('Julius') && !currentData.expectedNames.includes('Jullias')) {
       currentData.expectedNames = currentData.expectedNames.map(n => n === 'Julius' ? 'Jullias' : n);
       saveData(currentData);
