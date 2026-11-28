@@ -252,8 +252,8 @@
   <footer>Made for your Christmas gift exchange • Data is shared across all devices</footer>
 </div>
 
-<audio id="xmasMusic" loop>
-  <source src="https://cdn.pixabay.com/audio/2023/12/04/audio_6a2e3c3c3c.mp3" type="audio/mpeg">
+<audio id="xmasMusic" loop preload="auto">
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
 </audio>
 
 <script type="module">
@@ -275,7 +275,7 @@ const db = getDatabase(app);
 const dataRef = ref(db, 'secretSanta');
 
 const APP_URL = 'https://zachary-holmessolc.github.io/secret-santa-app/index.html';
-const DEFAULT_NAMES = ['Noel','Crystal','Jaylen','Nathan','Jesus','Yessenia','Myrna','Zach','Alex','JR','Jennifer','Julius'];
+const DEFAULT_NAMES = ['Noel','Crystal','Jaylen','Nathan','Jesus','Yessenia','Myrna','Zach','Alex','JR','Jennifer','Jullias'];
 
 const NICKNAMES = {
   'jennifer': ['jenny','jen','jenn'],
@@ -285,7 +285,9 @@ const NICKNAMES = {
   'alex': ['alexander','alexandra','alexis'],
   'alexander': ['alex'],
   'jr': ['junior','jr.'],
-  'jesus': ['jess','jessie']
+  'jesus': ['jess','jessie'],
+  'jullias': ['julius','julia'],
+  'julius': ['jullias']
 };
 
 let currentData = { people: [], assignments: {}, expectedNames: DEFAULT_NAMES };
@@ -319,6 +321,11 @@ onValue(dataRef, (snapshot) => {
       assignments: data.assignments || {},
       expectedNames: data.expectedNames && data.expectedNames.length ? data.expectedNames : DEFAULT_NAMES
     };
+    // One-time migration: replace Julius with Jullias if present
+    if (currentData.expectedNames.includes('Julius') && !currentData.expectedNames.includes('Jullias')) {
+      currentData.expectedNames = currentData.expectedNames.map(n => n === 'Julius' ? 'Jullias' : n);
+      saveData(currentData);
+    }
   } else {
     currentData.expectedNames = DEFAULT_NAMES;
     saveData(currentData);
@@ -329,7 +336,7 @@ onValue(dataRef, (snapshot) => {
 
 function tryPlayMusic() {
   if (!musicPlaying && music) {
-    music.volume = 0.4;
+    music.volume = 0.35;
     music.play().then(() => {
       musicPlaying = true;
       document.getElementById('musicToggle').textContent = '🔇 Mute';
@@ -340,9 +347,10 @@ function tryPlayMusic() {
 window.toggleMusic = function() {
   if (!music) return;
   if (music.paused) {
-    music.play();
-    musicPlaying = true;
-    document.getElementById('musicToggle').textContent = '🔇 Mute';
+    music.play().then(() => {
+      musicPlaying = true;
+      document.getElementById('musicToggle').textContent = '🔇 Mute';
+    }).catch(() => alert('Tap anywhere first, then try the music button.'));
   } else {
     music.pause();
     musicPlaying = false;
