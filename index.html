@@ -30,7 +30,6 @@
     position: relative;
     overflow-x: hidden;
   }
-  /* Snowflakes */
   .snowflake {
     position: fixed;
     top: -10px;
@@ -320,7 +319,6 @@ let currentData = { people: [], assignments: {}, expectedNames: DEFAULT_NAMES };
 let musicPlaying = false;
 let audioCtx, melodyInterval;
 
-// Simple Jingle Bells melody using Web Audio
 const notes = [392, 392, 392, 392, 392, 392, 392, 440, 349, 392, 392, 392, 440, 392, 349, 330, 392, 392, 392, 392, 392, 392, 392, 440, 349, 392, 440, 392, 349, 330];
 let noteIndex = 0;
 
@@ -374,15 +372,21 @@ function saveData(data) {
   return set(dataRef, data);
 }
 
+function updateUI() {
+  renderGroup();
+  renderDrawStatus();
+}
+
 onValue(dataRef, (snapshot) => {
   const data = snapshot.val();
   if (data) {
     currentData = {
-      people: data.people || [],
+      people: Array.isArray(data.people) ? data.people : [],
       assignments: data.assignments || {},
       expectedNames: data.expectedNames && data.expectedNames.length ? data.expectedNames : DEFAULT_NAMES
     };
-    if (currentData.expectedNames.includes('Julius') && !currentData.expectedNames.includes('Jullias')) {
+    // Force migrate Julius -> Jullias
+    if (currentData.expectedNames.includes('Julius')) {
       currentData.expectedNames = currentData.expectedNames.map(n => n === 'Julius' ? 'Jullias' : n);
       saveData(currentData);
     }
@@ -390,8 +394,7 @@ onValue(dataRef, (snapshot) => {
     currentData.expectedNames = DEFAULT_NAMES;
     saveData(currentData);
   }
-  if (document.getElementById('group').classList.contains('active')) renderGroup();
-  if (document.getElementById('draw').classList.contains('active')) renderDrawStatus();
+  updateUI();
 });
 
 function tryPlayMusic() {
@@ -421,7 +424,6 @@ window.toggleMusic = function() {
 document.addEventListener('click', tryPlayMusic, { once: true });
 document.addEventListener('touchstart', tryPlayMusic, { once: true });
 
-// Snowflakes
 function createSnow() {
   const flakes = ['❄', '❅', '❆'];
   for (let i = 0; i < 25; i++) {
@@ -501,8 +503,8 @@ document.getElementById('santaForm').addEventListener('submit', async e => {
   if (idx >= 0) currentData.people[idx] = person;
   else currentData.people.push(person);
   await saveData(currentData);
-  document.getElementById('formStatus').innerHTML = `<div class="status ok">✓ Saved for ${person.name}!</div>`;
-  setTimeout(() => document.getElementById('formStatus').innerHTML = '', 3000);
+  document.getElementById('formStatus').innerHTML = `<div class="status ok">✓ Saved for ${person.name}! Everyone will see it shortly.</div>`;
+  setTimeout(() => document.getElementById('formStatus').innerHTML = '', 4000);
 });
 
 window.loadMyForm = function() {
